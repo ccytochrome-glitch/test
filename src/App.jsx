@@ -1,74 +1,249 @@
-import { useMemo, useState } from 'react'
-import { MapContainer, TileLayer, Marker, Popup, Polyline } from 'react-leaflet'
+import { useEffect, useMemo, useState } from 'react'
+import { MapContainer, Marker, Polyline, Popup, TileLayer, useMap } from 'react-leaflet'
 import L from 'leaflet'
-import { Search, Heart, MapPin, Clock, Navigation, Info, X } from 'lucide-react'
+import {
+  ArrowDownUp,
+  ArrowLeft,
+  ArrowUpRight,
+  Bookmark,
+  Check,
+  Clock3,
+  Footprints,
+  Heart,
+  Info,
+  MapPin,
+  Navigation,
+  Search,
+  SlidersHorizontal,
+  Sparkles,
+  X,
+} from 'lucide-react'
 
-const spots = [
-  { id: 1, name: '赤崁樓', category: '古蹟', lat: 23.0013, lng: 120.2035, address: '台南市中西區民族路二段212號', time: '08:30–21:30', duration: '45分鐘', image: 'https://images.unsplash.com/photo-1590559899731-a382839e5549?auto=format&fit=crop&w=900&q=80', desc: '荷蘭人於1660年代興建的普羅民遮城，歷經清代文昌閣、海神廟與近代修復，見證台南從殖民、王朝到現代的層疊城市記憶。' },
-  { id: 2, name: '臺南孔廟', category: '祀廊', lat: 23.0015, lng: 120.2071, address: '台南市中西區南門路2號', time: '08:30–17:00', duration: '60分鐘', image: 'https://images.unsplash.com/photo-1583394838336-acd977736f90?auto=format&fit=crop&w=900&q=80', desc: '全台首座孔廟，素有「全臺首學」之稱，園區保存明清建築與學術文化場域。' },
-  { id: 3, name: '祀典武廟', category: '廟宇', lat: 23.0018, lng: 120.2048, address: '台南市中西區永福路二段225號', time: '06:00–21:30', duration: '30分鐘', image: 'https://images.unsplash.com/photo-1548094990-c16ca90f1f0d?auto=format&fit=crop&w=900&q=80', desc: '主祀關聖帝君，為台南重要的武廟之一，歷史可追溯至明鄭時期。' },
-  { id: 4, name: '延平郡王祠', category: '祠廟', lat: 23.0012, lng: 120.2087, address: '台南市中西區南門路1號', time: '08:30–17:30', duration: '30分鐘', image: 'https://images.unsplash.com/photo-1528127269322-539801943592?auto=format&fit=crop&w=900&q=80', desc: '紀念鄭成功的祠廟建築，坐落於台南古城南門附近。' },
+const places = [
+  {
+    id: 'chihkan',
+    name: '赤崁樓',
+    subtitle: '普羅民遮城・承載府城記憶',
+    category: '古蹟',
+    lat: 22.9977,
+    lng: 120.2027,
+    address: '台南市中西區民族路二段 212 號',
+    hours: '09:00–21:00（以現場公告為準）',
+    visit: 50,
+    description: '從荷蘭時期的普羅民遮城，到今日的赤崁樓，城樓與碑刻記錄了台南城市發展的不同篇章。',
+    color: '#b55b3d',
+    symbol: '樓',
+  },
+  {
+    id: 'grand-ma-tsu',
+    name: '祀典大天后宮',
+    subtitle: '台灣首座官建媽祖廟',
+    category: '廟宇',
+    lat: 22.9967,
+    lng: 120.2021,
+    address: '台南市中西區永福路二段 227 巷 18 號',
+    hours: '約 06:00–21:00（以現場公告為準）',
+    visit: 25,
+    description: '宮廟格局莊嚴，木雕、彩繪與香火共同構成府城日常風景；參訪時請留意廟方禮儀。',
+    color: '#b6534b',
+    symbol: '天',
+  },
+  {
+    id: 'wumiao',
+    name: '祀典武廟',
+    subtitle: '府城信仰與工藝交會之處',
+    category: '廟宇',
+    lat: 22.9978,
+    lng: 120.2023,
+    address: '台南市中西區永福路二段 229 號',
+    hours: '約 05:00–21:00（以現場公告為準）',
+    visit: 25,
+    description: '主祀關聖帝君的歷史廟宇，與周邊街巷、商家相連，是認識府城信仰文化的好起點。',
+    color: '#8b6342',
+    symbol: '武',
+  },
+  {
+    id: 'jin-hua-fu-fu',
+    name: '金華府',
+    subtitle: '巷弄裡的在地信仰',
+    category: '廟宇',
+    lat: 22.9986,
+    lng: 120.2012,
+    address: '台南市中西區中和街一帶',
+    hours: '依廟方開放時間為準',
+    visit: 15,
+    description: '沿著赤崁周邊巷弄慢行，看看地方廟宇如何融入街區生活。實際開放狀況請以現場為準。',
+    color: '#697b5b',
+    symbol: '府',
+  },
+  {
+    id: 'shennong',
+    name: '神農街',
+    subtitle: '老街屋與巷弄生活',
+    category: '街區',
+    lat: 22.9971,
+    lng: 120.1979,
+    address: '台南市中西區神農街',
+    hours: '街區全天開放；店家各自營業',
+    visit: 35,
+    description: '沿著老街屋散步，感受巷弄尺度與新舊店家交織的日常。傍晚後部分店家才開始營業。',
+    color: '#9b744c',
+    symbol: '街',
+  },
 ]
 
-const icon = L.divIcon({ className: 'custom-pin', html: '<span>古</span>', iconSize: [42, 42], iconAnchor: [21, 42], popupAnchor: [0, -38] })
+const categories = ['全部', '古蹟', '廟宇', '街區']
+const center = [22.9975, 120.2005]
+const defaultRoute = places.map((place) => place.id)
+
+const pinIcon = (color, symbol, active = false) => L.divIcon({
+  className: 'map-pin-wrap',
+  html: `<div class="map-pin${active ? ' is-active' : ''}" style="--pin-color:${color}"><span>${symbol}</span></div>`,
+  iconSize: [42, 50],
+  iconAnchor: [21, 45],
+  popupAnchor: [0, -42],
+})
+
+function MapFocus({ place }) {
+  const map = useMap()
+  useEffect(() => {
+    if (place) map.flyTo([place.lat, place.lng], 17, { duration: 0.7 })
+  }, [map, place])
+  return null
+}
+
+function distanceKm(a, b) {
+  const radians = (value) => (value * Math.PI) / 180
+  const dLat = radians(b.lat - a.lat)
+  const dLng = radians(b.lng - a.lng)
+  const value = Math.sin(dLat / 2) ** 2
+    + Math.cos(radians(a.lat)) * Math.cos(radians(b.lat)) * Math.sin(dLng / 2) ** 2
+  return 6371 * 2 * Math.atan2(Math.sqrt(value), Math.sqrt(1 - value))
+}
 
 function App() {
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState('全部')
-  const [favorites, setFavorites] = useState([])
+  const [favorites, setFavorites] = useState(() => {
+    try { return JSON.parse(localStorage.getItem('chikan-favorites') || '[]') } catch { return [] }
+  })
+  const [favoritesOnly, setFavoritesOnly] = useState(false)
   const [selected, setSelected] = useState(null)
-  const [mapOpen, setMapOpen] = useState(false)
+  const [routeActive, setRouteActive] = useState(true)
+  const [routeOrder, setRouteOrder] = useState(defaultRoute)
+  const [mobilePanel, setMobilePanel] = useState(false)
 
-  const filtered = useMemo(() => spots.filter((spot) =>
-    (category === '全部' || spot.category === category) &&
-    `${spot.name} ${spot.address}`.includes(query)
-  ), [query, category])
+  useEffect(() => {
+    localStorage.setItem('chikan-favorites', JSON.stringify(favorites))
+  }, [favorites])
 
-  const toggleFavorite = (id) => setFavorites((items) => items.includes(id) ? items.filter((item) => item !== id) : [...items, id])
+  const filteredPlaces = useMemo(() => places.filter((place) => {
+    const matchesCategory = category === '全部' || place.category === category
+    const matchesQuery = `${place.name} ${place.subtitle} ${place.address}`.toLowerCase().includes(query.trim().toLowerCase())
+    const matchesFavorite = !favoritesOnly || favorites.includes(place.id)
+    return matchesCategory && matchesQuery && matchesFavorite
+  }), [category, favorites, favoritesOnly, query])
+
+  const routePlaces = useMemo(() => routeOrder.map((id) => places.find((place) => place.id === id)).filter(Boolean), [routeOrder])
+  const routeDistance = useMemo(() => routePlaces.slice(1).reduce((total, place, index) => total + distanceKm(routePlaces[index], place), 0), [routePlaces])
+  const visitMinutes = routePlaces.reduce((total, place) => total + place.visit, 0)
+  const walkMinutes = Math.round((routeDistance / 4.2) * 60)
+  const totalMinutes = visitMinutes + walkMinutes
+
+  const toggleFavorite = (id) => setFavorites((current) => current.includes(id)
+    ? current.filter((favorite) => favorite !== id)
+    : [...current, id])
+
+  const moveStop = (id, direction) => {
+    setRouteOrder((current) => {
+      const index = current.indexOf(id)
+      const nextIndex = index + direction
+      if (index < 0 || nextIndex < 0 || nextIndex >= current.length) return current
+      const reordered = [...current]
+      ;[reordered[index], reordered[nextIndex]] = [reordered[nextIndex], reordered[index]]
+      return reordered
+    })
+  }
+
+  const openDirections = () => {
+    if (routePlaces.length < 2) return
+    const origin = `${routePlaces[0].lat},${routePlaces[0].lng}`
+    const destination = `${routePlaces.at(-1).lat},${routePlaces.at(-1).lng}`
+    const waypoints = routePlaces.slice(1, -1).map((place) => `${place.lat},${place.lng}`).join('|')
+    const url = `https://www.google.com/maps/dir/?api=1&origin=${origin}&destination=${destination}&travelmode=walking${waypoints ? `&waypoints=${waypoints}` : ''}`
+    window.open(url, '_blank', 'noopener,noreferrer')
+  }
 
   return (
-    <div className="app">
-      <aside className="sidebar">
-        <header className="brand">
-          <div className="brand-mark">南</div>
-          <div><p>台南古蹟導覽</p><span>中西區 · 赤崁里</span></div>
-        </header>
+    <div className="app-shell">
+      <header className="topbar">
+        <a className="brand" href="#home" aria-label="赤崁慢行首頁">
+          <span className="brand-seal">赤</span>
+          <span className="brand-copy"><strong>赤崁慢行</strong><small>CHIKAN WALKING GUIDE</small></span>
+        </a>
+        <div className="topbar-note"><span className="status-dot" /> 台南・中西區 <span className="topbar-divider">/</span> 步行探索</div>
+        <button className={`saved-button${favoritesOnly ? ' active' : ''}`} onClick={() => setFavoritesOnly(!favoritesOnly)}>
+          <Bookmark size={16} /> 我的收藏 <span>{favorites.length}</span>
+        </button>
+      </header>
 
-        <div className="search"><Search size={18}/><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="搜尋景點或地址" /></div>
-        <div className="filters">
-          {['全部', '古蹟', '廟宇', '祠廟', '祀廊'].map((item) => <button key={item} className={category === item ? 'active' : ''} onClick={() => setCategory(item)}>{item}</button>)}
-        </div>
+      <main id="home" className="layout">
+        <section className={`explore-panel${mobilePanel ? ' mobile-open' : ''}`} aria-label="景點與路線">
+          <div className="panel-scroll">
+            <div className="intro-block">
+              <div className="eyebrow-label"><span /> A WALK THROUGH HISTORY</div>
+              <h1>走進赤崁，<br /><em>慢慢認識府城。</em></h1>
+              <p>穿梭古蹟、廟埕與老街巷，<br />用自己的步調，遇見台南的日常。</p>
+              <div className="intro-meta"><span><MapPin size={14} /> 台南市中西區</span><span className="meta-divider" /><span><Footprints size={15} /> 建議步行路線</span></div>
+            </div>
 
-        <div className="list-head"><strong>{filtered.length} 個景點</strong><button onClick={() => setMapOpen(true)}><Navigation size={15}/> 短程路線</button></div>
-        <main className="spot-list">
-          {filtered.map((spot, index) => (
-            <article className="spot-card" key={spot.id} onClick={() => setSelected(spot)}>
-              <img src={spot.image} alt={spot.name} />
-              <div className="spot-info">
-                <div className="eyebrow"><span>{String(index + 1).padStart(2, '0')}</span><em>{spot.category}</em></div>
-                <h2>{spot.name}</h2>
-                <p><MapPin size={14}/>{spot.address}</p>
-                <p><Clock size={14}/>{spot.time} · 約 {spot.duration}</p>
-              </div>
-              <button className="heart" aria-label="收藏" onClick={(event) => { event.stopPropagation(); toggleFavorite(spot.id) }}><Heart size={20} fill={favorites.includes(spot.id) ? '#b8684a' : 'none'} /></button>
-            </article>
-          ))}
-        </main>
-      </aside>
+            <div className="search-box"><Search size={17} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="搜尋景點、街區…" aria-label="搜尋景點" />{query && <button aria-label="清除搜尋" onClick={() => setQuery('')}><X size={15} /></button>}<kbd>⌘ K</kbd></div>
 
-      <section className="map-wrap">
-        <MapContainer center={[23.0015, 120.2055]} zoom={16} scrollWheelZoom>
-          <TileLayer attribution='&copy; OpenStreetMap' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
-          {filtered.map((spot) => <Marker key={spot.id} position={[spot.lat, spot.lng]} icon={icon}><Popup><strong>{spot.name}</strong><br />{spot.category}</Popup></Marker>)}
-          {mapOpen && <Polyline positions={filtered.map((spot) => [spot.lat, spot.lng])} pathOptions={{ color: '#9a5c43', weight: 3, dashArray: '8 8' }} />}
-        </MapContainer>
-        {selected && <div className="detail-panel">
-          <button className="close" onClick={() => setSelected(null)}><X size={20}/></button>
-          <img src={selected.image} alt={selected.name} />
-          <div className="detail-body"><em>{selected.category}</em><h2>{selected.name}</h2><p>{selected.desc}</p><dl><dt><Clock size={16}/> 開放時間</dt><dd>{selected.time}</dd><dt><MapPin size={16}/> 地址</dt><dd>{selected.address}</dd></dl></div>
-        </div>}
-      </section>
-      <button className="mobile-route" onClick={() => setMapOpen(!mapOpen)}><Info size={16}/>{mapOpen ? '隱藏路線' : '顯示步行路線'}</button>
+            <div className="category-row" aria-label="景點分類">
+              {categories.map((item) => <button key={item} className={category === item ? 'selected' : ''} onClick={() => setCategory(item)}>{item}</button>)}
+              <button className={`filter-icon${favoritesOnly ? ' selected' : ''}`} aria-label="切換收藏篩選" onClick={() => setFavoritesOnly(!favoritesOnly)}><SlidersHorizontal size={15} /></button>
+            </div>
+
+            <div className="section-heading"><div><span className="section-kicker">DISCOVER</span><h2>{favoritesOnly ? '我的收藏' : '沿途好地方'} <span>{filteredPlaces.length}</span></h2></div><button className="sort-button" onClick={() => setRouteOrder((current) => [...current].reverse())} title="反轉路線順序"><ArrowDownUp size={15} /> 路線順序</button></div>
+
+            <div className="place-list">
+              {filteredPlaces.length ? filteredPlaces.map((place, index) => {
+                const routeIndex = routeOrder.indexOf(place.id)
+                return (
+                  <article className={`place-card${selected?.id === place.id ? ' is-selected' : ''}`} key={place.id} onClick={() => { setSelected(place); setMobilePanel(false) }}>
+                    <div className="place-art" style={{ '--art-color': place.color }}><span className="art-index">{String(index + 1).padStart(2, '0')}</span><span className="art-symbol">{place.symbol}</span><span className="art-category">{place.category}</span><button className={`favorite-toggle${favorites.includes(place.id) ? ' is-favorite' : ''}`} aria-label={favorites.includes(place.id) ? `取消收藏${place.name}` : `收藏${place.name}`} onClick={(event) => { event.stopPropagation(); toggleFavorite(place.id) }}><Heart size={16} fill={favorites.includes(place.id) ? 'currentColor' : 'none'} /></button></div>
+                    <div className="place-card-content"><div className="place-card-title"><h3>{place.name}</h3>{routeIndex >= 0 && <span className="route-number">路線 {String(routeIndex + 1).padStart(2, '0')}</span>}</div><p>{place.subtitle}</p><div className="place-card-meta"><span><Clock3 size={13} /> 約 {place.visit} 分鐘</span><span><MapPin size={13} /> {place.category}</span></div></div>
+                  </article>
+                )
+              }) : <div className="empty-state"><Search size={22} /><strong>找不到符合的景點</strong><span>試試其他關鍵字或分類。</span><button onClick={() => { setQuery(''); setCategory('全部'); setFavoritesOnly(false) }}>清除篩選</button></div>}
+            </div>
+
+            <section className="route-card">
+              <div className="route-heading"><div className="route-icon"><Navigation size={17} /></div><div><span className="section-kicker">CURATED WALK</span><h2>赤崁散策路線</h2></div><button className={`route-switch${routeActive ? ' on' : ''}`} aria-label={routeActive ? '隱藏地圖路線' : '顯示地圖路線'} aria-pressed={routeActive} onClick={() => setRouteActive(!routeActive)}><span /></button></div>
+              <div className="route-stats"><span><Footprints size={14} /> 約 {routeDistance.toFixed(1)} km</span><span><Clock3 size={14} /> 約 {Math.floor(totalMinutes / 60)} 小時 {totalMinutes % 60} 分</span></div>
+              <div className="route-stops">{routePlaces.map((place, index) => <div className="route-stop" key={place.id}><span className="stop-marker">{String(index + 1).padStart(2, '0')}</span><span>{place.name}</span><div className="stop-controls"><button disabled={index === 0} title="往前移" aria-label={`將${place.name}往前移`} onClick={() => moveStop(place.id, -1)}><ArrowLeft size={13} /></button><button disabled={index === routePlaces.length - 1} title="往後移" aria-label={`將${place.name}往後移`} onClick={() => moveStop(place.id, 1)}><ArrowUpRight size={13} /></button></div></div>)}</div>
+              <button className="directions-button" onClick={openDirections} disabled={routePlaces.length < 2}><Navigation size={15} /> 在 Google 地圖開啟步行導航 <ArrowUpRight size={14} /></button>
+              <p className="route-disclaimer"><Info size={13} /> 距離與時間為估算值，實際路況及開放時間請以現場為準。</p>
+            </section>
+
+            <footer className="panel-footer"><span>走慢一點，台南會告訴你更多。</span><Sparkles size={14} /></footer>
+          </div>
+        </section>
+
+        <section className="map-panel" aria-label="赤崁景點地圖">
+          <MapContainer center={center} zoom={16} scrollWheelZoom className="leaflet-map" zoomControl={false}>
+            <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
+            <MapFocus place={selected} />
+            {places.map((place) => <Marker key={place.id} position={[place.lat, place.lng]} icon={pinIcon(place.color, place.symbol, selected?.id === place.id)} eventHandlers={{ click: () => setSelected(place) }}><Popup><strong>{place.name}</strong><br />{place.category}・約 {place.visit} 分鐘</Popup></Marker>)}
+            {routeActive && routePlaces.length > 1 && <Polyline positions={routePlaces.map((place) => [place.lat, place.lng])} pathOptions={{ color: '#b56346', weight: 3, opacity: 0.85, dashArray: '5 8', lineCap: 'round' }} />}
+          </MapContainer>
+          <div className="map-overlay-top"><div className="map-location"><span className="location-pulse" /><div><strong>赤崁文化散策區</strong><small>TAINAN, TAIWAN</small></div></div><button className="map-layer-button" onClick={() => setRouteActive(!routeActive)}><Footprints size={15} /> {routeActive ? '路線顯示中' : '顯示路線'}</button></div>
+          <div className="map-legend"><span><i className="legend-pin" /> 景點</span><span><i className="legend-route" /> 建議步行路線</span><span><Check size={14} /> 共 {places.length} 個停留點</span></div>
+          {selected && <aside className="detail-card"><button className="detail-close" aria-label="關閉景點資訊" onClick={() => setSelected(null)}><X size={17} /></button><div className="detail-card-art" style={{ '--art-color': selected.color }}><span>{selected.symbol}</span><small>{selected.category}</small></div><div className="detail-content"><span className="section-kicker">A LITTLE HISTORY</span><h2>{selected.name}</h2><p className="detail-subtitle">{selected.subtitle}</p><p className="detail-description">{selected.description}</p><div className="detail-info-row"><Clock3 size={15} /><span>{selected.hours}</span></div><div className="detail-info-row"><MapPin size={15} /><span>{selected.address}</span></div><div className="detail-actions"><button onClick={() => toggleFavorite(selected.id)} className={favorites.includes(selected.id) ? 'saved' : ''}><Heart size={15} fill={favorites.includes(selected.id) ? 'currentColor' : 'none'} />{favorites.includes(selected.id) ? '已收藏' : '收藏景點'}</button><a href={`https://www.google.com/maps/search/?api=1&query=${selected.lat},${selected.lng}`} target="_blank" rel="noreferrer">前往此處 <ArrowUpRight size={14} /></a></div></div></aside>}
+          <button className="mobile-map-button" onClick={() => setMobilePanel(!mobilePanel)}>{mobilePanel ? <X size={17} /> : <MapPin size={17} />}{mobilePanel ? '關閉景點列表' : '探索景點列表'}</button>
+          <div className="map-credit">Designed for curious walkers <span>·</span> 台南赤崁</div>
+        </section>
+      </main>
     </div>
   )
 }
