@@ -8,6 +8,7 @@ import {
   Bookmark,
   Check,
   Clock3,
+  Plus,
   Footprints,
   Heart,
   Info,
@@ -205,13 +206,24 @@ function App() {
   const [exploreMode, setExploreMode] = useState('all')
   const [userPosition, setUserPosition] = useState(null)
   const [locationMessage, setLocationMessage] = useState('開啟定位，找附近推薦店家')
+  const [customPlaces, setCustomPlaces] = useState(() => {
+    try { return JSON.parse(localStorage.getItem('chikan-custom-places') || '[]') } catch { return [] }
+  })
+  const [showAddPlace, setShowAddPlace] = useState(false)
+  const [formError, setFormError] = useState('')
+  const [newPlace, setNewPlace] = useState({ name: '', category: '景點', address: '', lat: '', lng: '', hours: '依現場公告為準', visit: '30', description: '' })
+  const allPlaces = useMemo(() => [...places, ...customPlaces], [customPlaces])
 
   useEffect(() => {
     localStorage.setItem('chikan-favorites', JSON.stringify(favorites))
   }, [favorites])
 
+  useEffect(() => {
+    localStorage.setItem('chikan-custom-places', JSON.stringify(customPlaces))
+  }, [customPlaces])
+
   const filteredPlaces = useMemo(() => {
-    let candidates = places.filter((place) => {
+    let candidates = allPlaces.filter((place) => {
     const matchesMode = exploreMode === 'all'
       || (exploreMode === 'nearby' && ['美食', '特色店家', '伴手禮'].includes(place.category))
       || (exploreMode === 'meals' && place.category === '美食')
@@ -225,9 +237,9 @@ function App() {
       candidates = [...candidates].sort((a, b) => distanceKm(userPosition, a) - distanceKm(userPosition, b))
     }
     return candidates
-  }, [category, exploreMode, favorites, favoritesOnly, query, userPosition])
+  }, [allPlaces, category, exploreMode, favorites, favoritesOnly, query, userPosition])
 
-  const routePlaces = useMemo(() => routeOrder.map((id) => places.find((place) => place.id === id)).filter(Boolean), [routeOrder])
+  const routePlaces = useMemo(() => routeOrder.map((id) => allPlaces.find((place) => place.id === id)).filter(Boolean), [allPlaces, routeOrder])
   // 直線距離乘以 1.25 粗估街區道路距離，實際以導航為準。
   const routeDistance = useMemo(() => routePlaces.slice(1).reduce((total, place, index) => total + distanceKm(routePlaces[index], place), 0) * 1.25, [routePlaces])
   const visitMinutes = routePlaces.reduce((total, place) => total + place.visit, 0)
@@ -271,16 +283,78 @@ function App() {
   }
 
   const showMealRoute = () => {
-    setRouteOrder(places.filter((place) => place.category === '美食').map((place) => place.id))
+    setRouteOrder(allPlaces.filter((place) => place.category === '美食').map((place) => place.id))
     setExploreMode('meals')
     setCategory('全部')
     setSelected(null)
   }
 
   const showSouvenirRoute = () => {
-    setRouteOrder(places.filter((place) => place.category === '伴手禮').map((place) => place.id))
+    setRouteOrder(allPlaces.filter((place) => place.category === '伴手禮').map((place) => place.id))
     setExploreMode('souvenirs')
     setCategory('全部')
+    setSelected(null)
+  }
+
+
+  const addCustomPlace = (event) => {
+    event.preventDefault()
+    const lat = Number(newPlace.lat)
+    const lng = Number(newPlace.lng)
+    if (!newPlace.name.trim() || !newPlace.address.trim() || !newPlace.description.trim()) {
+      setFormError('請填寫景點名稱、地址與簡介。')
+      return
+    }
+    if (!Number.isFinite(lat) || lat < -90 || lat > 90 || !Number.isFinite(lng) || lng < -180 || lng > 180) {
+      setFormError('請輸入有效的緯度與經度。緯度 -90 至 90，經度 -180 至 180。')
+      return
+    }
+    const item = {
+      id: 'custom-' + Date.now(),
+      name: newPlace.name.trim(),
+      subtitle: newPlace.description.trim().slice(0, 42),
+      category: newPlace.category,
+      address: newPlace.address.trim(),
+      lat, lng,
+      hours: newPlace.hours.trim() || '依現場公告為準',
+      visit: Math.max(5, Math.min(600, Number(newPlace.visit) || 30)),
+      description: newPlace.description.trim(),
+      color: newPlace.category === '美食' ? '#b87943' : newPlace.category === '伴手禮' ? '#a77b43' : '#6f8067',
+      symbol: newPlace.name.trim().slice(0, 1),
+      isCustom: true,
+    }
+    setCustomPlaces((current) => [...current, item])
+    setRouteOrder((current) => [...current, item.id])
+    setSelected(item)
+    setCategory('全部')
+    setExploreMode('all')
+    setFavoritesOnly(false)
+    setQuery('')
+    setNewPlace({ name: '', category: '景點', address: '', lat: '', lng: '', hours: '依現場公告為準', visit: '30', description: '' })
+    setFormError('')
+    setShowAddPlace(false)
+  }
+
+  const fillCoordinatesFromLocation = () => {
+    if (userPosition) {
+      setNewPlace((current) => ({ ...current, lat: userPosition.lat.toFixed(6), lng: userPosition.lng.toFixed(6) }))
+      return
+    }
+    if (!navigator.geolocation) {
+      setFormError('此瀏覽器不支援定位，請手動輸入座標。')
+      return
+    }
+    setFormError('正在取得目前位置…')
+    navigator.geolocation.getCurrentPosition(({ coords }) => {
+      setNewPlace((current) => ({ ...current, lat: coords.latitude.toFixed(6), lng: coords.longitude.toFixed(6) }))
+      setFormError('')
+    }, () => setFormError('無法取得定位，請允許瀏覽器定位或手動輸入座標。'), { enableHighAccuracy: true, timeout: 10000 })
+  }
+
+  const removeCustomPlace = (id) => {
+    setCustomPlaces((current) => current.filter((place) => place.id !== id))
+    setRouteOrder((current) => current.filter((stopId) => stopId !== id))
+    setFavorites((current) => current.filter((favorite) => favorite !== id))
     setSelected(null)
   }
 
@@ -347,6 +421,30 @@ function App() {
               <div className="location-status"><MapPin size={12} /><span>{locationMessage}</span>{userPosition && <button onClick={() => { setUserPosition(null); setLocationMessage('已關閉距離排序'); setExploreMode('all') }}>清除定位</button>}</div>
             </section>
 
+
+              <div className="add-place-toolbar">
+                <div><strong>發現新的口袋景點？</strong><span>自己新增，加入地圖與散步行程</span></div>
+                <button onClick={() => { setShowAddPlace((value) => !value); setFormError('') }}><Plus size={15} /> 新增景點</button>
+              </div>
+              {showAddPlace && <form className="add-place-form" onSubmit={addCustomPlace}>
+                <div className="add-form-heading"><div><span className="section-kicker">ADD A PLACE</span><h3>新增自己的景點</h3></div><button type="button" aria-label="關閉新增景點表單" onClick={() => setShowAddPlace(false)}><X size={16} /></button></div>
+                <label>景點名稱<input required maxLength="60" value={newPlace.name} onChange={(event) => setNewPlace((current) => ({ ...current, name: event.target.value }))} placeholder="例如：巷弄咖啡店" /></label>
+                <div className="add-form-two">
+                  <label>分類<select value={newPlace.category} onChange={(event) => setNewPlace((current) => ({ ...current, category: event.target.value }))}>{['景點', '古蹟', '廟宇', '街區', '美食', '特色店家', '伴手禮'].map((item) => <option key={item}>{item}</option>)}</select></label>
+                  <label>建議停留（分鐘）<input type="number" min="5" max="600" value={newPlace.visit} onChange={(event) => setNewPlace((current) => ({ ...current, visit: event.target.value }))} /></label>
+                </div>
+                <label>地址或位置描述<input required maxLength="120" value={newPlace.address} onChange={(event) => setNewPlace((current) => ({ ...current, address: event.target.value }))} placeholder="台南市中西區……" /></label>
+                <div className="add-form-two coordinate-fields">
+                  <label>緯度（Latitude）<input required type="number" step="any" min="-90" max="90" value={newPlace.lat} onChange={(event) => setNewPlace((current) => ({ ...current, lat: event.target.value }))} placeholder="22.9977" /></label>
+                  <label>經度（Longitude）<input required type="number" step="any" min="-180" max="180" value={newPlace.lng} onChange={(event) => setNewPlace((current) => ({ ...current, lng: event.target.value }))} placeholder="120.2027" /></label>
+                </div>
+                <button className="coordinate-button" type="button" onClick={fillCoordinatesFromLocation}><LocateFixed size={13} /> 使用目前位置填入座標</button>
+                <label>營業時間／開放時間<input maxLength="100" value={newPlace.hours} onChange={(event) => setNewPlace((current) => ({ ...current, hours: event.target.value }))} placeholder="依現場公告為準" /></label>
+                <label>景點介紹<textarea required maxLength="500" rows="3" value={newPlace.description} onChange={(event) => setNewPlace((current) => ({ ...current, description: event.target.value }))} placeholder="分享這個地方的特色……" /></label>
+                {formError && <p className="add-form-error" role="alert">{formError}</p>}
+                <div className="add-form-actions"><button type="button" onClick={() => setShowAddPlace(false)}>取消</button><button type="submit"><Plus size={14} /> 儲存並加入行程</button></div>
+                <p className="add-form-hint">新增資料只會儲存在目前這台裝置的瀏覽器，不會自動分享給其他使用者。座標可從 Google 地圖地點資訊取得。</p>
+              </form>}
             <div className="category-row" aria-label="景點分類">
               {categories.map((item) => <button key={item} className={category === item ? 'selected' : ''} onClick={() => setCategory(item)}>{item}</button>)}
               <button className={`filter-icon${favoritesOnly ? ' selected' : ''}`} aria-label="切換收藏篩選" onClick={() => setFavoritesOnly(!favoritesOnly)}><SlidersHorizontal size={15} /></button>
@@ -395,12 +493,12 @@ function App() {
           <MapContainer center={center} zoom={16} scrollWheelZoom className="leaflet-map" zoomControl={false}>
             <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
             <MapFocus place={selected} userPosition={userPosition} />
-            {userPosition && <Marker position={[userPosition.lat, userPosition.lng]} icon={L.divIcon({ className: 'user-location-pin', html: '<span></span>', iconSize: [20, 20], iconAnchor: [10, 10] })}><Popup>你目前的位置</Popup></Marker>}{places.map((place) => <Marker key={place.id} position={[place.lat, place.lng]} icon={pinIcon(place.color, place.symbol, selected?.id === place.id)} eventHandlers={{ click: () => setSelected(place) }}><Popup><strong>{place.name}</strong><br />{place.category}・約 {place.visit} 分鐘</Popup></Marker>)}
+            {userPosition && <Marker position={[userPosition.lat, userPosition.lng]} icon={L.divIcon({ className: 'user-location-pin', html: '<span></span>', iconSize: [20, 20], iconAnchor: [10, 10] })}><Popup>你目前的位置</Popup></Marker>}{allPlaces.map((place) => <Marker key={place.id} position={[place.lat, place.lng]} icon={pinIcon(place.color, place.symbol, selected?.id === place.id)} eventHandlers={{ click: () => setSelected(place) }}><Popup><strong>{place.name}</strong><br />{place.category}・約 {place.visit} 分鐘</Popup></Marker>)}
             {routeActive && routePlaces.length > 1 && <Polyline positions={routePlaces.map((place) => [place.lat, place.lng])} pathOptions={{ color: '#b56346', weight: 3, opacity: 0.85, dashArray: '5 8', lineCap: 'round' }} />}
           </MapContainer>
           <div className="map-overlay-top"><div className="map-location"><span className="location-pulse" /><div><strong>赤崁文化散策區</strong><small>TAINAN, TAIWAN</small></div></div><button className="map-layer-button" onClick={() => setRouteActive(!routeActive)}><Footprints size={15} /> {routeActive ? '路線顯示中' : '顯示路線'}</button></div>
-          <div className="map-legend"><span><i className="legend-pin" /> 景點</span><span><i className="legend-route" /> 建議步行路線</span><span><Check size={14} /> 共 {places.length} 個停留點</span></div>
-          {selected && <aside className="detail-card"><button className="detail-close" aria-label="關閉景點資訊" onClick={() => setSelected(null)}><X size={17} /></button><div className="detail-card-art" style={{ '--art-color': selected.color }}><span>{selected.symbol}</span><small>{selected.category}</small></div><div className="detail-content"><span className="section-kicker">A LITTLE HISTORY</span><h2>{selected.name}</h2><p className="detail-subtitle">{selected.subtitle}</p><p className="detail-description">{selected.description}</p><div className="detail-info-row"><Clock3 size={15} /><span>{selected.hours}</span></div><div className="detail-info-row"><MapPin size={15} /><span>{selected.address}</span></div><div className="detail-actions"><button onClick={() => toggleFavorite(selected.id)} className={favorites.includes(selected.id) ? 'saved' : ''}><Heart size={15} fill={favorites.includes(selected.id) ? 'currentColor' : 'none'} />{favorites.includes(selected.id) ? '已收藏' : '收藏景點'}</button><button className={routeOrder.includes(selected.id) ? 'saved' : ''} onClick={() => toggleRouteStop(selected.id)}>{routeOrder.includes(selected.id) ? '移出行程' : '加入行程'}</button><a href={`https://www.google.com/maps/search/?api=1&query=${selected.lat},${selected.lng}`} target="_blank" rel="noreferrer">前往此處 <ArrowUpRight size={14} /></a>{selected.sourceUrl && <a className="source-link" href={selected.sourceUrl} target="_blank" rel="noreferrer">資訊來源 <ArrowUpRight size={14} /></a>}</div></div></aside>}
+          <div className="map-legend"><span><i className="legend-pin" /> 景點</span><span><i className="legend-route" /> 建議步行路線</span><span><Check size={14} /> 共 {allPlaces.length} 個停留點</span></div>
+          {selected && <aside className="detail-card"><button className="detail-close" aria-label="關閉景點資訊" onClick={() => setSelected(null)}><X size={17} /></button><div className="detail-card-art" style={{ '--art-color': selected.color }}><span>{selected.symbol}</span><small>{selected.category}</small></div><div className="detail-content"><span className="section-kicker">A LITTLE HISTORY</span><h2>{selected.name}</h2><p className="detail-subtitle">{selected.subtitle}</p><p className="detail-description">{selected.description}</p><div className="detail-info-row"><Clock3 size={15} /><span>{selected.hours}</span></div><div className="detail-info-row"><MapPin size={15} /><span>{selected.address}</span></div><div className="detail-actions"><button onClick={() => toggleFavorite(selected.id)} className={favorites.includes(selected.id) ? 'saved' : ''}><Heart size={15} fill={favorites.includes(selected.id) ? 'currentColor' : 'none'} />{favorites.includes(selected.id) ? '已收藏' : '收藏景點'}</button><button className={routeOrder.includes(selected.id) ? 'saved' : ''} onClick={() => toggleRouteStop(selected.id)}>{routeOrder.includes(selected.id) ? '移出行程' : '加入行程'}</button><a href={`https://www.google.com/maps/search/?api=1&query=${selected.lat},${selected.lng}`} target="_blank" rel="noreferrer">前往此處 <ArrowUpRight size={14} /></a>{selected.isCustom && <button className="delete-custom-place" onClick={() => removeCustomPlace(selected.id)}>刪除此自訂景點</button>}{selected.sourceUrl && <a className="source-link" href={selected.sourceUrl} target="_blank" rel="noreferrer">資訊來源 <ArrowUpRight size={14} /></a>}</div></div></aside>}
           <button className="mobile-map-button" onClick={() => setMobilePanel(!mobilePanel)}>{mobilePanel ? <X size={17} /> : <MapPin size={17} />}{mobilePanel ? '關閉景點列表' : '探索景點列表'}</button>
           <div className="map-credit">Designed for curious walkers <span>·</span> 台南赤崁</div>
         </section>
