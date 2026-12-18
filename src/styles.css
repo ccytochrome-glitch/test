@@ -46,3 +46,8 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #b563
 .itinerary-place strong{font-family:var(--serif);font-size:10px;color:#51483e}
 .itinerary-place span{font-size:8px;color:#92887c}
 @media(max-width:760px){.planner-controls{gap:6px}.planner-controls input,.planner-controls select{font-size:9px}.itinerary-item{min-height:40px}}
+
+/* 推薦店家來源連結與多操作按鈕 */
+.detail-actions{flex-wrap:wrap}
+.detail-actions .source-link{margin-left:0;background:transparent;color:#8d7968;border:1px solid #e6ddd1}
+.detail-actions .source-link:hover{background:#f0ebe3;color:#a5533c}
