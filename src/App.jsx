@@ -11,11 +11,14 @@ import {
   Footprints,
   Heart,
   Info,
+  LocateFixed,
   MapPin,
   Navigation,
   Search,
   SlidersHorizontal,
+  ShoppingBag,
   Sparkles,
+  Utensils,
   X,
 } from 'lucide-react'
 
@@ -165,11 +168,14 @@ const pinIcon = (color, symbol, active = false) => L.divIcon({
   popupAnchor: [0, -42],
 })
 
-function MapFocus({ place }) {
+function MapFocus({ place, userPosition }) {
   const map = useMap()
   useEffect(() => {
     if (place) map.flyTo([place.lat, place.lng], 17, { duration: 0.7 })
   }, [map, place])
+  useEffect(() => {
+    if (!place && userPosition) map.flyTo([userPosition.lat, userPosition.lng], 16, { duration: 0.7 })
+  }, [map, place, userPosition])
   return null
 }
 
@@ -196,17 +202,30 @@ function App() {
   const [startTime, setStartTime] = useState('09:00')
   const [walkingSpeed, setWalkingSpeed] = useState('4.2')
   const [breakMinutes, setBreakMinutes] = useState('5')
+  const [exploreMode, setExploreMode] = useState('all')
+  const [userPosition, setUserPosition] = useState(null)
+  const [locationMessage, setLocationMessage] = useState('開啟定位，找附近推薦店家')
 
   useEffect(() => {
     localStorage.setItem('chikan-favorites', JSON.stringify(favorites))
   }, [favorites])
 
-  const filteredPlaces = useMemo(() => places.filter((place) => {
+  const filteredPlaces = useMemo(() => {
+    let candidates = places.filter((place) => {
+    const matchesMode = exploreMode === 'all'
+      || (exploreMode === 'nearby' && ['美食', '特色店家', '伴手禮'].includes(place.category))
+      || (exploreMode === 'meals' && place.category === '美食')
+      || (exploreMode === 'souvenirs' && place.category === '伴手禮')
     const matchesCategory = category === '全部' || place.category === category
     const matchesQuery = `${place.name} ${place.subtitle} ${place.address}`.toLowerCase().includes(query.trim().toLowerCase())
     const matchesFavorite = !favoritesOnly || favorites.includes(place.id)
-    return matchesCategory && matchesQuery && matchesFavorite
-  }), [category, favorites, favoritesOnly, query])
+    return matchesMode && matchesCategory && matchesQuery && matchesFavorite
+    })
+    if (exploreMode === 'nearby' && userPosition) {
+      candidates = [...candidates].sort((a, b) => distanceKm(userPosition, a) - distanceKm(userPosition, b))
+    }
+    return candidates
+  }, [category, exploreMode, favorites, favoritesOnly, query, userPosition])
 
   const routePlaces = useMemo(() => routeOrder.map((id) => places.find((place) => place.id === id)).filter(Boolean), [routeOrder])
   // 直線距離乘以 1.25 粗估街區道路距離，實際以導航為準。
@@ -230,6 +249,40 @@ function App() {
       return item
     })
   }, [routePlaces, startTime, walkingSpeed, breakMinutes])
+
+  const requestNearby = () => {
+    if (!navigator.geolocation) {
+      setLocationMessage('此瀏覽器不支援定位，仍可瀏覽赤崁商圈推薦')
+      setExploreMode('nearby')
+      setCategory('全部')
+      return
+    }
+    setLocationMessage('正在取得位置…')
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => {
+        setUserPosition({ lat: coords.latitude, lng: coords.longitude })
+        setLocationMessage('已依距離排序附近推薦')
+        setExploreMode('nearby')
+        setCategory('全部')
+      },
+      () => setLocationMessage('無法取得定位，顯示赤崁商圈推薦清單'),
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 },
+    )
+  }
+
+  const showMealRoute = () => {
+    setRouteOrder(places.filter((place) => place.category === '美食').map((place) => place.id))
+    setExploreMode('meals')
+    setCategory('全部')
+    setSelected(null)
+  }
+
+  const showSouvenirRoute = () => {
+    setRouteOrder(places.filter((place) => place.category === '伴手禮').map((place) => place.id))
+    setExploreMode('souvenirs')
+    setCategory('全部')
+    setSelected(null)
+  }
 
   const toggleFavorite = (id) => setFavorites((current) => current.includes(id)
     ? current.filter((favorite) => favorite !== id)
@@ -284,6 +337,16 @@ function App() {
 
             <div className="search-box"><Search size={17} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="搜尋景點、街區…" aria-label="搜尋景點" />{query && <button aria-label="清除搜尋" onClick={() => setQuery('')}><X size={15} /></button>}<kbd>⌘ K</kbd></div>
 
+            <section className="food-explorer" aria-label="美食探索模式">
+              <div className="food-explorer-heading"><div><span className="section-kicker">TASTE TAINAN</span><h2>府城美食探索</h2></div><span className="food-explorer-note">把散步變成一場小旅行</span></div>
+              <div className="explore-mode-grid">
+                <button className={exploreMode === 'nearby' ? 'active' : ''} onClick={requestNearby}><LocateFixed size={16} /><strong>附近推薦</strong><small>依距離排序</small></button>
+                <button className={exploreMode === 'meals' ? 'active' : ''} onClick={showMealRoute}><Utensils size={16} /><strong>吃飯路線</strong><small>府城小吃巡禮</small></button>
+                <button className={exploreMode === 'souvenirs' ? 'active' : ''} onClick={showSouvenirRoute}><ShoppingBag size={16} /><strong>伴手禮路線</strong><small>散步順路採買</small></button>
+              </div>
+              <div className="location-status"><MapPin size={12} /><span>{locationMessage}</span>{userPosition && <button onClick={() => { setUserPosition(null); setLocationMessage('已關閉距離排序'); setExploreMode('all') }}>清除定位</button>}</div>
+            </section>
+
             <div className="category-row" aria-label="景點分類">
               {categories.map((item) => <button key={item} className={category === item ? 'selected' : ''} onClick={() => setCategory(item)}>{item}</button>)}
               <button className={`filter-icon${favoritesOnly ? ' selected' : ''}`} aria-label="切換收藏篩選" onClick={() => setFavoritesOnly(!favoritesOnly)}><SlidersHorizontal size={15} /></button>
@@ -297,7 +360,7 @@ function App() {
                 return (
                   <article className={`place-card${selected?.id === place.id ? ' is-selected' : ''}`} key={place.id} onClick={() => { setSelected(place); setMobilePanel(false) }}>
                     <div className="place-art" style={{ '--art-color': place.color }}><span className="art-index">{String(index + 1).padStart(2, '0')}</span><span className="art-symbol">{place.symbol}</span><span className="art-category">{place.category}</span><button className={`favorite-toggle${favorites.includes(place.id) ? ' is-favorite' : ''}`} aria-label={favorites.includes(place.id) ? `取消收藏${place.name}` : `收藏${place.name}`} onClick={(event) => { event.stopPropagation(); toggleFavorite(place.id) }}><Heart size={16} fill={favorites.includes(place.id) ? 'currentColor' : 'none'} /></button></div>
-                    <div className="place-card-content"><div className="place-card-title"><h3>{place.name}</h3>{routeIndex >= 0 && <span className="route-number">路線 {String(routeIndex + 1).padStart(2, '0')}</span>}</div><p>{place.subtitle}</p><div className="place-card-meta"><span><Clock3 size={13} /> 約 {place.visit} 分鐘</span><span><MapPin size={13} /> {place.category}</span></div></div>
+                    <div className="place-card-content"><div className="place-card-title"><h3>{place.name}</h3>{routeIndex >= 0 && <span className="route-number">路線 {String(routeIndex + 1).padStart(2, '0')}</span>}</div><p>{place.subtitle}</p><div className="place-card-meta"><span><Clock3 size={13} /> 約 {place.visit} 分鐘</span><span><MapPin size={13} /> {place.category}</span>{exploreMode === 'nearby' && userPosition && <span className="nearby-distance">{distanceKm(userPosition, place).toFixed(1)} km</span>}</div><button className="quick-route-add" onClick={(event) => { event.stopPropagation(); toggleRouteStop(place.id) }}>{routeOrder.includes(place.id) ? '已在行程 · 移除' : '＋ 加入行程'}</button></div>
                   </article>
                 )
               }) : <div className="empty-state"><Search size={22} /><strong>找不到符合的景點</strong><span>試試其他關鍵字或分類。</span><button onClick={() => { setQuery(''); setCategory('全部'); setFavoritesOnly(false) }}>清除篩選</button></div>}
@@ -331,8 +394,8 @@ function App() {
         <section className="map-panel" aria-label="赤崁景點地圖">
           <MapContainer center={center} zoom={16} scrollWheelZoom className="leaflet-map" zoomControl={false}>
             <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
-            <MapFocus place={selected} />
-            {places.map((place) => <Marker key={place.id} position={[place.lat, place.lng]} icon={pinIcon(place.color, place.symbol, selected?.id === place.id)} eventHandlers={{ click: () => setSelected(place) }}><Popup><strong>{place.name}</strong><br />{place.category}・約 {place.visit} 分鐘</Popup></Marker>)}
+            <MapFocus place={selected} userPosition={userPosition} />
+            {userPosition && <Marker position={[userPosition.lat, userPosition.lng]} icon={L.divIcon({ className: 'user-location-pin', html: '<span></span>', iconSize: [20, 20], iconAnchor: [10, 10] })}><Popup>你目前的位置</Popup></Marker>}{places.map((place) => <Marker key={place.id} position={[place.lat, place.lng]} icon={pinIcon(place.color, place.symbol, selected?.id === place.id)} eventHandlers={{ click: () => setSelected(place) }}><Popup><strong>{place.name}</strong><br />{place.category}・約 {place.visit} 分鐘</Popup></Marker>)}
             {routeActive && routePlaces.length > 1 && <Polyline positions={routePlaces.map((place) => [place.lat, place.lng])} pathOptions={{ color: '#b56346', weight: 3, opacity: 0.85, dashArray: '5 8', lineCap: 'round' }} />}
           </MapContainer>
           <div className="map-overlay-top"><div className="map-location"><span className="location-pulse" /><div><strong>赤崁文化散策區</strong><small>TAINAN, TAIWAN</small></div></div><button className="map-layer-button" onClick={() => setRouteActive(!routeActive)}><Footprints size={15} /> {routeActive ? '路線顯示中' : '顯示路線'}</button></div>
