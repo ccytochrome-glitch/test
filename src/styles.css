@@ -73,3 +73,25 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #b563
 .user-location-pin{background:transparent;border:0}
 .user-location-pin span{display:block;width:16px;height:16px;border:3px solid white;border-radius:50%;background:#4388d4;box-shadow:0 0 0 7px #4388d455}
 @media(max-width:760px){.food-explorer{margin-top:12px;padding:12px 10px 10px}.food-explorer-heading h2{font-size:14px}.explore-mode-grid{gap:5px}.explore-mode-grid button{padding:8px 6px}.explore-mode-grid button strong{font-size:8px}.explore-mode-grid button small{font-size:6px}.quick-route-add{margin:0 7px 7px}}
+
+/* 使用者新增景點表單 */
+.add-place-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:13px 0 7px;padding:11px 12px;border:1px dashed #d9cabb;background:#fbf8f2}
+.add-place-toolbar>div{display:grid;gap:3px}
+.add-place-toolbar strong{font-family:var(--serif);font-size:11px;color:#5d5145}
+.add-place-toolbar span{font-size:8px;color:#95897b}
+.add-place-toolbar>button,.add-form-actions button[type=submit]{display:flex;align-items:center;justify-content:center;gap:5px;border:0;background:#a95540;color:#fff;padding:8px 10px;font-size:9px;cursor:pointer;white-space:nowrap}
+.add-place-form{display:grid;gap:10px;margin:8px 0 14px;padding:14px;background:#f4efe7;border:1px solid #e4d9cb}
+.add-form-heading{display:flex;align-items:center;justify-content:space-between;margin-bottom:2px}
+.add-form-heading h3{margin:3px 0 0;font-family:var(--serif);font-size:15px;color:#51483e}
+.add-form-heading>button{border:0;background:transparent;color:#817568;cursor:pointer}
+.add-place-form label{display:grid;gap:5px;font-size:9px;color:#786d60}
+.add-place-form input,.add-place-form select,.add-place-form textarea{width:100%;min-width:0;padding:8px;border:1px solid #ded4c7;border-radius:2px;background:#fffdf8;color:#51483e;font:inherit;font-size:10px;outline-color:#b87943}
+.add-place-form textarea{resize:vertical}
+.add-form-two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.coordinate-button{display:flex;align-items:center;gap:5px;justify-self:start;padding:6px 8px;border:1px solid #d8c9b8;background:#fffdf8;color:#9c5b43;font-size:9px;cursor:pointer}
+.add-form-error{margin:0;color:#a33f32;font-size:9px}
+.add-form-actions{display:flex;justify-content:flex-end;gap:7px}
+.add-form-actions button[type=button]{padding:8px 12px;border:1px solid #ded4c7;background:#fffdf8;color:#75695c;font-size:9px;cursor:pointer}
+.add-form-hint{margin:0;color:#968a7c;font-size:8px;line-height:1.6}
+.delete-custom-place{padding:7px 9px;border:1px solid #dfc7bd;background:#fff8f5;color:#9e4d3d;font-size:9px;cursor:pointer}
+@media(max-width:760px){.add-place-toolbar{padding:9px}.add-place-toolbar strong{font-size:10px}.add-place-toolbar span{font-size:7px}.add-place-toolbar>button{padding:8px}.add-place-form{padding:11px}.add-form-two{gap:6px}}
