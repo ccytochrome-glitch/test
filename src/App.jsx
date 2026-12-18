@@ -90,9 +90,58 @@ const places = [
     color: '#9b744c',
     symbol: '街',
   },
+  {
+    id: 'luocheng-rice-cake', name: '落成米糕', subtitle: '赤崁商圈的府城米糕老味道', category: '美食',
+    lat: 22.9976, lng: 120.2023, address: '台南市中西區民族路二段 241 號',
+    hours: '約 10:30–18:30；週三公休（出發前請再確認）', visit: 35,
+    description: '以米糕與四神湯聞名，適合安排在赤崁樓散步途中。營業時間、售完狀況與品項請以店家現場公告為準。',
+    color: '#b87943', symbol: '糕', sourceUrl: 'https://rankedfood.com/restaurant/落成米糕/',
+  },
+  {
+    id: 'chihkan-squid-soup', name: '赤崁樓浮水花枝羹', subtitle: '台南經典浮水羹小吃', category: '美食',
+    lat: 22.9977, lng: 120.2025, address: '台南市中西區民族路二段 216 號',
+    hours: '約 10:00–21:00（以店家公告為準）', visit: 30,
+    description: '想吃一碗熱呼呼的府城小吃，可以把浮水花枝羹排進赤崁商圈散步路線。實際營業時間與供應品項請以現場為準。',
+    color: '#b87943', symbol: '羹',
+  },
+  {
+    id: 'mama-pot-noodle', name: '李媽媽民族鍋燒老店', subtitle: '古早味鍋燒意麵', category: '美食',
+    lat: 22.9986, lng: 120.2032, address: '台南市中西區忠義路二段 197 號',
+    hours: '約 10:30–20:00（以店家公告為準）', visit: 40,
+    description: '以古早味鍋燒麵食為主，適合想坐下來好好吃一餐的旅人。地址與營業狀態請出發前再次確認。',
+    color: '#b87943', symbol: '麵',
+  },
+  {
+    id: 'jinfu-peanut', name: '進福大灣花生糖・赤崁店', subtitle: '手工花生糖，府城人氣伴手禮', category: '伴手禮',
+    lat: 22.9974, lng: 120.2019, address: '台南市中西區民族路二段 327 號',
+    hours: '約 09:00–22:00（以店家公告為準）', visit: 20,
+    description: '以手工大灣花生糖聞名，適合散步行程尾聲採買。易碎或需保存的商品請依包裝標示處理。',
+    color: '#a77b43', symbol: '糖', sourceUrl: 'https://www.klook.com/zh-TW/blog/must-buy-souvenir-tainan-taiwan/',
+  },
+  {
+    id: 'hanjin-pudding', name: '韓金婆婆赤崁門市', subtitle: '焦糖布丁、豆腐酪與冰品', category: '特色店家',
+    lat: 22.9979, lng: 120.2020, address: '台南市中西區赤嵌街 1 號',
+    hours: '平日 10:00–18:00；假日 10:00–21:00（連假可能調整）', visit: 25,
+    description: '赤崁樓旁的甜點休息站，可品嚐布丁、豆腐酪與季節冰品。節假日營業時間可能不同。',
+    color: '#9d7165', symbol: '布', sourceUrl: 'https://www.hanjin.com.tw/pages/storec',
+  },
+  {
+    id: 'rhalife-sugar', name: 'rhalife 赤崁糖', subtitle: '台灣甘蔗原糖與特色糖品', category: '伴手禮',
+    lat: 22.9958, lng: 120.2014, address: '台南市中西區永福路二段 184 號 1 樓',
+    hours: '約 10:00–20:00（以店家公告為準）', visit: 20,
+    description: '以台灣甘蔗原糖與台南風味糖品為特色，適合尋找較有地方辨識度的伴手禮。',
+    color: '#a77b43', symbol: '甜', sourceUrl: 'https://www.twtainan.net/file/32312/#page=32',
+  },
+  {
+    id: 'sinyui-tea-snack', name: '信裕軒赤崁本舖', subtitle: '百年手作茶食與傳統糕餅', category: '伴手禮',
+    lat: 22.9972, lng: 120.2014, address: '台南市中西區民族路二段 389 號',
+    hours: '營業時間請依店家公告確認', visit: 20,
+    description: '府城傳統手作茶食老舖，可留意烏糖香餅、花生糖等茶點伴手禮。',
+    color: '#a77b43', symbol: '餅', sourceUrl: 'https://www.sinyui.com.tw/Web/news.php?lang=1',
+  },
 ]
 
-const categories = ['全部', '古蹟', '廟宇', '街區']
+const categories = ['全部', '古蹟', '廟宇', '街區', '美食', '特色店家', '伴手禮']
 const center = [22.9975, 120.2005]
 const defaultRoute = places.map((place) => place.id)
 
