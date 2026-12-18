@@ -51,3 +51,25 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #b563
 .detail-actions{flex-wrap:wrap}
 .detail-actions .source-link{margin-left:0;background:transparent;color:#8d7968;border:1px solid #e6ddd1}
 .detail-actions .source-link:hover{background:#f0ebe3;color:#a5533c}
+
+/* 美食探索模式 */
+.food-explorer{margin:18px 0 7px;padding:15px 13px 12px;background:#f1ece3;border:1px solid #e7ded1;border-radius:4px}
+.food-explorer-heading{display:flex;align-items:end;justify-content:space-between;gap:8px;margin-bottom:11px}
+.food-explorer-heading h2{font-family:var(--serif);font-size:16px;margin:3px 0 0;color:#51483e}
+.food-explorer-note{font-size:8px;color:#918577}
+.explore-mode-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.explore-mode-grid button{display:grid;justify-items:start;gap:5px;min-width:0;padding:10px 8px;border:1px solid #e0d5c6;background:#fffdf8;color:#66594b;border-radius:3px;text-align:left;cursor:pointer}
+.explore-mode-grid button svg{color:#ad6047}
+.explore-mode-grid button strong{font-size:9px;font-weight:600;white-space:nowrap}
+.explore-mode-grid button small{font-size:7px;color:#978b7e;white-space:nowrap}
+.explore-mode-grid button.active{background:#a95540;border-color:#a95540;color:#fff}
+.explore-mode-grid button.active svg,.explore-mode-grid button.active small{color:#fff}
+.location-status{display:flex;align-items:center;gap:5px;margin-top:9px;font-size:8px;color:#8c8174}
+.location-status button{margin-left:auto;border:0;background:none;color:#a95540;font-size:8px;text-decoration:underline;cursor:pointer}
+.place-card{position:relative}
+.quick-route-add{margin:0 9px 9px;padding:5px 7px;border:1px solid #e8ded2;background:#fffdf8;color:#9b5945;font-size:8px;cursor:pointer}
+.quick-route-add:hover{background:#f1e8dc}
+.nearby-distance{color:#a95540!important;font-weight:700}
+.user-location-pin{background:transparent;border:0}
+.user-location-pin span{display:block;width:16px;height:16px;border:3px solid white;border-radius:50%;background:#4388d4;box-shadow:0 0 0 7px #4388d455}
+@media(max-width:760px){.food-explorer{margin-top:12px;padding:12px 10px 10px}.food-explorer-heading h2{font-size:14px}.explore-mode-grid{gap:5px}.explore-mode-grid button{padding:8px 6px}.explore-mode-grid button strong{font-size:8px}.explore-mode-grid button small{font-size:6px}.quick-route-add{margin:0 7px 7px}}
