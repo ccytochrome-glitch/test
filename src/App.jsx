@@ -143,7 +143,7 @@ const places = [
 
 const categories = ['全部', '古蹟', '廟宇', '街區', '美食', '特色店家', '伴手禮']
 const center = [22.9975, 120.2005]
-const defaultRoute = places.map((place) => place.id)
+const defaultRoute = places.filter((place) => ['古蹟', '廟宇', '街區'].includes(place.category)).map((place) => place.id)
 
 function addMinutesToTime(time, minutes) {
   const [hours, mins] = time.split(':').map(Number)
@@ -233,6 +233,10 @@ function App() {
 
   const toggleFavorite = (id) => setFavorites((current) => current.includes(id)
     ? current.filter((favorite) => favorite !== id)
+    : [...current, id])
+
+  const toggleRouteStop = (id) => setRouteOrder((current) => current.includes(id)
+    ? current.filter((stopId) => stopId !== id)
     : [...current, id])
 
   const moveStop = (id, direction) => {
@@ -333,7 +337,7 @@ function App() {
           </MapContainer>
           <div className="map-overlay-top"><div className="map-location"><span className="location-pulse" /><div><strong>赤崁文化散策區</strong><small>TAINAN, TAIWAN</small></div></div><button className="map-layer-button" onClick={() => setRouteActive(!routeActive)}><Footprints size={15} /> {routeActive ? '路線顯示中' : '顯示路線'}</button></div>
           <div className="map-legend"><span><i className="legend-pin" /> 景點</span><span><i className="legend-route" /> 建議步行路線</span><span><Check size={14} /> 共 {places.length} 個停留點</span></div>
-          {selected && <aside className="detail-card"><button className="detail-close" aria-label="關閉景點資訊" onClick={() => setSelected(null)}><X size={17} /></button><div className="detail-card-art" style={{ '--art-color': selected.color }}><span>{selected.symbol}</span><small>{selected.category}</small></div><div className="detail-content"><span className="section-kicker">A LITTLE HISTORY</span><h2>{selected.name}</h2><p className="detail-subtitle">{selected.subtitle}</p><p className="detail-description">{selected.description}</p><div className="detail-info-row"><Clock3 size={15} /><span>{selected.hours}</span></div><div className="detail-info-row"><MapPin size={15} /><span>{selected.address}</span></div><div className="detail-actions"><button onClick={() => toggleFavorite(selected.id)} className={favorites.includes(selected.id) ? 'saved' : ''}><Heart size={15} fill={favorites.includes(selected.id) ? 'currentColor' : 'none'} />{favorites.includes(selected.id) ? '已收藏' : '收藏景點'}</button><a href={`https://www.google.com/maps/search/?api=1&query=${selected.lat},${selected.lng}`} target="_blank" rel="noreferrer">前往此處 <ArrowUpRight size={14} /></a></div></div></aside>}
+          {selected && <aside className="detail-card"><button className="detail-close" aria-label="關閉景點資訊" onClick={() => setSelected(null)}><X size={17} /></button><div className="detail-card-art" style={{ '--art-color': selected.color }}><span>{selected.symbol}</span><small>{selected.category}</small></div><div className="detail-content"><span className="section-kicker">A LITTLE HISTORY</span><h2>{selected.name}</h2><p className="detail-subtitle">{selected.subtitle}</p><p className="detail-description">{selected.description}</p><div className="detail-info-row"><Clock3 size={15} /><span>{selected.hours}</span></div><div className="detail-info-row"><MapPin size={15} /><span>{selected.address}</span></div><div className="detail-actions"><button onClick={() => toggleFavorite(selected.id)} className={favorites.includes(selected.id) ? 'saved' : ''}><Heart size={15} fill={favorites.includes(selected.id) ? 'currentColor' : 'none'} />{favorites.includes(selected.id) ? '已收藏' : '收藏景點'}</button><button className={routeOrder.includes(selected.id) ? 'saved' : ''} onClick={() => toggleRouteStop(selected.id)}>{routeOrder.includes(selected.id) ? '移出行程' : '加入行程'}</button><a href={`https://www.google.com/maps/search/?api=1&query=${selected.lat},${selected.lng}`} target="_blank" rel="noreferrer">前往此處 <ArrowUpRight size={14} /></a>{selected.sourceUrl && <a className="source-link" href={selected.sourceUrl} target="_blank" rel="noreferrer">資訊來源 <ArrowUpRight size={14} /></a>}</div></div></aside>}
           <button className="mobile-map-button" onClick={() => setMobilePanel(!mobilePanel)}>{mobilePanel ? <X size={17} /> : <MapPin size={17} />}{mobilePanel ? '關閉景點列表' : '探索景點列表'}</button>
           <div className="map-credit">Designed for curious walkers <span>·</span> 台南赤崁</div>
         </section>
