@@ -96,6 +96,18 @@ const categories = ['全部', '古蹟', '廟宇', '街區']
 const center = [22.9975, 120.2005]
 const defaultRoute = places.map((place) => place.id)
 
+function addMinutesToTime(time, minutes) {
+  const [hours, mins] = time.split(':').map(Number)
+  const date = new Date(2000, 0, 1, hours, mins + minutes)
+  return date.toTimeString().slice(0, 5)
+}
+
+function formatDuration(minutes) {
+  const hours = Math.floor(minutes / 60)
+  const remainder = minutes % 60
+  return hours ? `${hours} 小時 ${remainder} 分` : `${remainder} 分鐘`
+}
+
 const pinIcon = (color, symbol, active = false) => L.divIcon({
   className: 'map-pin-wrap',
   html: `<div class="map-pin${active ? ' is-active' : ''}" style="--pin-color:${color}"><span>${symbol}</span></div>`,
@@ -132,6 +144,9 @@ function App() {
   const [routeActive, setRouteActive] = useState(true)
   const [routeOrder, setRouteOrder] = useState(defaultRoute)
   const [mobilePanel, setMobilePanel] = useState(false)
+  const [startTime, setStartTime] = useState('09:00')
+  const [walkingSpeed, setWalkingSpeed] = useState('4.2')
+  const [breakMinutes, setBreakMinutes] = useState('5')
 
   useEffect(() => {
     localStorage.setItem('chikan-favorites', JSON.stringify(favorites))
@@ -145,10 +160,27 @@ function App() {
   }), [category, favorites, favoritesOnly, query])
 
   const routePlaces = useMemo(() => routeOrder.map((id) => places.find((place) => place.id === id)).filter(Boolean), [routeOrder])
-  const routeDistance = useMemo(() => routePlaces.slice(1).reduce((total, place, index) => total + distanceKm(routePlaces[index], place), 0), [routePlaces])
+  // 直線距離乘以 1.25 粗估街區道路距離，實際以導航為準。
+  const routeDistance = useMemo(() => routePlaces.slice(1).reduce((total, place, index) => total + distanceKm(routePlaces[index], place), 0) * 1.25, [routePlaces])
   const visitMinutes = routePlaces.reduce((total, place) => total + place.visit, 0)
-  const walkMinutes = Math.round((routeDistance / 4.2) * 60)
-  const totalMinutes = visitMinutes + walkMinutes
+  const walkMinutes = Math.round((routeDistance / Number(walkingSpeed)) * 60)
+  const restTotal = Math.max(0, routePlaces.length - 1) * Number(breakMinutes)
+  const totalMinutes = visitMinutes + walkMinutes + restTotal
+  const itinerary = useMemo(() => {
+    let elapsed = 0
+    return routePlaces.map((place, index) => {
+      if (index > 0) {
+        const legKm = distanceKm(routePlaces[index - 1], place) * 1.25
+        elapsed += Math.round((legKm / Number(walkingSpeed)) * 60)
+      }
+      const arrival = addMinutesToTime(startTime, elapsed)
+      const departure = addMinutesToTime(startTime, elapsed + place.visit)
+      elapsed += place.visit
+      const item = { ...place, arrival, departure, legMinutes: index === 0 ? 0 : Math.round((distanceKm(routePlaces[index - 1], place) * 1.25 / Number(walkingSpeed)) * 60) }
+      if (index < routePlaces.length - 1) elapsed += Number(breakMinutes)
+      return item
+    })
+  }, [routePlaces, startTime, walkingSpeed, breakMinutes])
 
   const toggleFavorite = (id) => setFavorites((current) => current.includes(id)
     ? current.filter((favorite) => favorite !== id)
@@ -220,10 +252,23 @@ function App() {
 
             <section className="route-card">
               <div className="route-heading"><div className="route-icon"><Navigation size={17} /></div><div><span className="section-kicker">CURATED WALK</span><h2>赤崁散策路線</h2></div><button className={`route-switch${routeActive ? ' on' : ''}`} aria-label={routeActive ? '隱藏地圖路線' : '顯示地圖路線'} aria-pressed={routeActive} onClick={() => setRouteActive(!routeActive)}><span /></button></div>
-              <div className="route-stats"><span><Footprints size={14} /> 約 {routeDistance.toFixed(1)} km</span><span><Clock3 size={14} /> 約 {Math.floor(totalMinutes / 60)} 小時 {totalMinutes % 60} 分</span></div>
+              <div className="route-stats"><span><Footprints size={14} /> 約 {routeDistance.toFixed(1)} km</span><span><Clock3 size={14} /> 約 {formatDuration(totalMinutes)}</span></div>
+              <div className="planner-controls">
+                <label><span>出發時間</span><input type="time" value={startTime} onChange={(event) => setStartTime(event.target.value)} /></label>
+                <label><span>步行速度</span><select value={walkingSpeed} onChange={(event) => setWalkingSpeed(event.target.value)}><option value="3.2">悠閒慢走</option><option value="4.2">一般步行</option><option value="5">稍快步行</option></select></label>
+                <label><span>每站休息</span><select value={breakMinutes} onChange={(event) => setBreakMinutes(event.target.value)}><option value="0">不休息</option><option value="5">5 分鐘</option><option value="10">10 分鐘</option><option value="15">15 分鐘</option></select></label>
+              </div>
+              <div className="itinerary-heading"><div><span className="section-kicker">YOUR DAY, YOUR PACE</span><h3>預估行程時間表</h3></div><span>{itinerary.length} 個停留點</span></div>
+              <div className="itinerary-list">
+                {itinerary.map((item, index) => <div className="itinerary-item" key={item.id}>
+                  <div className="itinerary-time"><strong>{item.arrival}</strong><span>{item.departure}</span></div>
+                  <div className="itinerary-track"><i className={index === itinerary.length - 1 ? "last" : ""} /></div>
+                  <div className="itinerary-place"><strong>{item.name}</strong><span>停留約 {item.visit} 分鐘{index > 0 ? ` · 步行約 ${item.legMinutes} 分鐘` : " · 起點"}</span></div>
+                </div>)}
+              </div>
               <div className="route-stops">{routePlaces.map((place, index) => <div className="route-stop" key={place.id}><span className="stop-marker">{String(index + 1).padStart(2, '0')}</span><span>{place.name}</span><div className="stop-controls"><button disabled={index === 0} title="往前移" aria-label={`將${place.name}往前移`} onClick={() => moveStop(place.id, -1)}><ArrowLeft size={13} /></button><button disabled={index === routePlaces.length - 1} title="往後移" aria-label={`將${place.name}往後移`} onClick={() => moveStop(place.id, 1)}><ArrowUpRight size={13} /></button></div></div>)}</div>
               <button className="directions-button" onClick={openDirections} disabled={routePlaces.length < 2}><Navigation size={15} /> 在 Google 地圖開啟步行導航 <ArrowUpRight size={14} /></button>
-              <p className="route-disclaimer"><Info size={13} /> 距離與時間為估算值，實際路況及開放時間請以現場為準。</p>
+              <p className="route-disclaimer"><Info size={13} /> 路程以景點間直線距離推估道路距離；未計入排隊、用餐及店家等候時間，請依當日狀況調整。</p>
             </section>
 
             <footer className="panel-footer"><span>走慢一點，台南會告訴你更多。</span><Sparkles size={14} /></footer>
