@@ -95,3 +95,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #b563
 .add-form-hint{margin:0;color:#968a7c;font-size:8px;line-height:1.6}
 .delete-custom-place{padding:7px 9px;border:1px solid #dfc7bd;background:#fff8f5;color:#9e4d3d;font-size:9px;cursor:pointer}
 @media(max-width:760px){.add-place-toolbar{padding:9px}.add-place-toolbar strong{font-size:10px}.add-place-toolbar span{font-size:7px}.add-place-toolbar>button{padding:8px}.add-place-form{padding:11px}.add-form-two{gap:6px}}
+
+/* 編輯自訂景點 */
+.edit-custom-place{padding:7px 9px;border:1px solid #d8c9b8;background:#f8f3eb;color:#876443;font-size:9px;cursor:pointer}
+.detail-actions .edit-custom-place{margin-left:0}
