@@ -99,3 +99,20 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #b563
 /* 編輯自訂景點 */
 .edit-custom-place{padding:7px 9px;border:1px solid #d8c9b8;background:#f8f3eb;color:#876443;font-size:9px;cursor:pointer}
 .detail-actions .edit-custom-place{margin-left:0}
+
+/* 自訂景點照片 */
+.photo-upload-field{display:grid;gap:7px}
+.photo-upload-field>label{display:grid;gap:5px}
+.photo-upload-field input[type=file]{font-size:9px;padding:7px;background:#fffdf8;border:1px solid #ded4c7}
+.photo-upload-field>small{font-size:8px;color:#968a7c;line-height:1.5}
+.photo-preview{display:flex;align-items:center;gap:9px}
+.photo-preview img{width:92px;height:68px;object-fit:cover;border:1px solid #ded4c7}
+.photo-preview button{padding:6px 8px;border:1px solid #dfc7bd;background:#fff8f5;color:#9e4d3d;font-size:9px;cursor:pointer}
+.place-art.has-photo{overflow:hidden}
+.place-art .place-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.78}
+.place-art.has-photo:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(30,24,18,.12),rgba(30,24,18,.5))}
+.place-art.has-photo .art-index,.place-art.has-photo .art-symbol,.place-art.has-photo .art-category,.place-art.has-photo .favorite-toggle{z-index:1}
+.detail-card-art.has-photo{position:relative;overflow:hidden}
+.detail-card-art.has-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.82}
+.detail-card-art.has-photo:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(30,24,18,.08),rgba(30,24,18,.48))}
+.detail-card-art.has-photo span,.detail-card-art.has-photo small{position:relative;z-index:1}
